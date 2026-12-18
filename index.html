@@ -57,6 +57,7 @@ audio{width:100%;margin:14px 0}
 .welcome .card{cursor:default}.welcome img{height:230px}
 a.btn{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;border-radius:12px;padding:10px 18px;margin:6px 8px 6px 0}
 .compartir{margin:22px 0 6px;padding-top:16px;border-top:1px solid #e3eaea}
+.condolencias{border-top:1px solid #ddd;margin-top:24px;padding-top:16px;color:#444}
 button.share{background:var(--teal);color:#fff;border:none;border-radius:12px;padding:10px 18px;font-size:15px;cursor:pointer}
 button.share:hover{background:var(--teal-d)}
 .share-ok{color:var(--teal-d);margin-left:12px;font-size:14px}
@@ -233,6 +234,7 @@ function heroe(i,actualizarHash=true){const h=D.heroes[i];$('#grid-heroes').inne
  ${h.pics&&h.pics.length?`<h3 class="making-of">Making of 幕後花絮</h3>
  <div class="pie">${h.pics.map((p,n)=>`<button type="button" onclick="abreLightbox(${i},${n})" aria-label="Enlarge photo ${n+1} of ${h.pics.length} 放大相片"><img loading="lazy" src="${esc(p)}" alt="${esc(h.Name)} — Making of 幕後花絮 ${n+1}"></button>`).join('')}</div>`:''}
  ${h.audio?`<p class="sub">🎧 Listen to ${esc(h.Name)} 聆聽</p><audio controls preload="none" src="${esc(h.audio)}"></audio>`:''}
+ ${h.code==='ph723'?`<div class="condolencias"><p>🕊️ <strong>In loving memory.</strong> Dr. Mike Manio passed away on 13 July 2026. The Dear Hong Kong team sends its deepest condolences to his family, friends, students and the many communities he served with such generosity. Rest in peace, Doc Mike.</p><p>🕊️ <strong>永遠懷念。</strong>Dr. Mike Manio 於 2026 年 7 月 13 日離世。《鄉港家書》團隊向他的家人、朋友、學生，以及他多年來無私服務的眾多社群，致以最深切的慰問。願他安息。</p></div>`:''}
  <div class="compartir"><button class="share" onclick="compartir(${i})">Share / 分享</button>
  <span class="share-ok" id="share-ok" role="status"></span>
 </div>
