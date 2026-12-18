@@ -115,7 +115,7 @@ function ver(id){document.querySelectorAll('section').forEach(s=>s.classList.tog
 document.querySelectorAll('#menu a').forEach(a=>a.classList.toggle('activo',a.hash==='#'+id));
 if(id==='volume2')mapa();window.scrollTo(0,0)}
 function ruta(){const h=location.hash.slice(1);
- if(h.startsWith('heroe/')){const id=decodeURIComponent(h.slice(6));
+ if(h.startsWith('heroes/')){const id=decodeURIComponent(h.slice(7));
   const i=D.heroes.findIndex(x=>x.id===id||x.code===id);
   ver('heroes');if(i>=0)heroe(i,false);else pintaHeroes();return}
  ver(h||'welcome')}
@@ -144,7 +144,7 @@ function pintaHeroes(actualizarHash){const q=$('#busca-heroes').value.toLowerCas
  .map(({h,i})=>`<div class="card" onclick="heroe(${i})"><img loading="lazy" src="${esc(h.Photo)}" alt="${esc(h.Name)}">
  <div class="c"><h3>${esc(h.Name)}</h3><p>${esc(h.Country)} ${esc(h.Countrycn)}</p>
  ${h.Topic?`<span class="badge">${esc(h.Topic)}</span>`:''}</div></div>`).join('')}
-function urlHeroe(h){return location.href.split('#')[0]+'#heroe/'+h.id}
+function urlHeroe(h){return location.href.split('#')[0]+'#heroes/'+h.id}
 async function compartir(i){const h=D.heroes[i],url=urlHeroe(h);
  const ok=$('#share-ok');
  if(navigator.share){try{await navigator.share({title:h.Name+' — Dear Hong Kong',url});return}
@@ -154,7 +154,7 @@ async function compartir(i){const h=D.heroes[i],url=urlHeroe(h);
   t.select();document.execCommand('copy');t.remove()}
  if(ok){ok.textContent='Link copied ✓ 連結已複製';setTimeout(()=>ok.textContent='',3000)}}
 function heroe(i,actualizarHash=true){const h=D.heroes[i];$('#grid-heroes').innerHTML='';
- if(actualizarHash)history.pushState(null,'','#heroe/'+h.id);
+ if(actualizarHash)history.pushState(null,'','#heroes/'+h.id);
  $('#detalle-heroe').innerHTML=`<button class="volver" onclick="pintaHeroes('push')">← Heroes</button>
  <div class="detalle"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}">
  ${h.credito_foto?`<p class="sub">📷 ${esc(h.credito_foto)}</p>`:''}
@@ -211,6 +211,6 @@ function mapa(){if(mapaHecho)return;mapaHecho=true;
  D.heroes.forEach((h,i)=>{const p=(h.Location||'').split(',').map(Number);
   if(p.length===2&&!isNaN(p[0]))L.marker(p).addTo(m)
    .bindPopup(`<strong>${esc(h.Name)}</strong><br>${esc(h.Country)} ${esc(h.Countrycn)}
-   <br><a href="#heroe/${h.id}">Meet them</a>`)})}
+   <br><a href="#heroes/${h.id}">Meet them</a>`)})}
 ruta();
 </script></body></html>
