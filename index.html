@@ -27,6 +27,12 @@ input[type=search]{width:100%;padding:12px 14px;border:1px solid #cfdcdc;border-
 .lista img{width:74px;height:74px;object-fit:cover;border-radius:10px}
 .lista h3{margin:0 0 3px;font-size:16px}.lista p{margin:0;color:var(--mut);font-size:14px}
 .detalle img.hero{width:100%;max-height:460px;object-fit:cover;border-radius:16px}
+button.zoom{display:block;width:100%;border:none;padding:0;background:none;cursor:zoom-in;border-radius:16px}
+button.zoom:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.foto-wrap{position:relative}
+button.ampliar{position:absolute;top:8px;right:8px;width:38px;height:38px;border:none;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:1;cursor:zoom-in;display:flex;align-items:center;justify-content:center;z-index:2}
+button.ampliar:hover{background:rgba(0,0,0,.8)}
+button.ampliar:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .volver{background:none;border:none;color:var(--teal-d);font-size:16px;cursor:pointer;padding:0;margin-bottom:14px}
 blockquote{border-left:4px solid var(--teal);margin:16px 0;padding:4px 16px;font-style:italic}
 .making-of{margin:26px 0 4px;font-size:20px;color:var(--teal-d)}
@@ -128,7 +134,7 @@ main{padding:18px 14px 40px}.grid{grid-template-columns:repeat(auto-fill,minmax(
 <em>(URLs exactas pendientes de confirmar: no constan en la hoja)</em></p>
 </section>
 </main></div>
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Making of photo 幕後花絮相片" hidden>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged photo 放大相片" hidden>
 <button type="button" class="lb-btn lb-cerrar" id="lb-cerrar" aria-label="Close 關閉">×</button>
 <button type="button" class="lb-btn lb-ant" id="lb-ant" aria-label="Previous photo 上一張">‹</button>
 <figure><img id="lb-img" alt=""><figcaption id="lb-cap"></figcaption></figure>
@@ -181,19 +187,25 @@ async function compartir(i){const h=D.heroes[i],url=urlHeroe(h);
  catch(e){const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);
   t.select();document.execCommand('copy');t.remove()}
  if(ok){ok.textContent='Link copied ✓ 連結已複製';setTimeout(()=>ok.textContent='',3000)}}
-/* Lightbox Making of */
-let lbHeroe=-1,lbFoto=0,lbFocoPrevio=null;
-function pintaLightbox(){const h=D.heroes[lbHeroe];if(!h||!h.pics.length)return;
- lbFoto=(lbFoto+h.pics.length)%h.pics.length;
- const img=$('#lb-img');img.src=h.pics[lbFoto];
- img.alt=h.Name+' — Making of 幕後花絮 '+(lbFoto+1);
- $('#lb-cap').textContent=h.Name+' · Making of 幕後花絮 · '+(lbFoto+1)+' / '+h.pics.length;
- const varias=h.pics.length>1;
+/* Lightbox general: una foto o varias (Making of, foto principal, Team) */
+let lbItems=[],lbFoto=0,lbFocoPrevio=null;
+function pintaLightbox(){if(!lbItems.length)return;
+ lbFoto=(lbFoto+lbItems.length)%lbItems.length;
+ const it=lbItems[lbFoto],img=$('#lb-img');img.src=it.src;img.alt=it.alt||it.cap||'';
+ $('#lb-cap').textContent=it.cap+(lbItems.length>1?' · '+(lbFoto+1)+' / '+lbItems.length:'');
+ const varias=lbItems.length>1;
  $('#lb-ant').style.display=varias?'':'none';
  $('#lb-sig').style.display=varias?'':'none'}
-function abreLightbox(i,n){lbHeroe=i;lbFoto=n;lbFocoPrevio=document.activeElement;
+function abreFoto(items,n=0){lbItems=items.filter(x=>x&&x.src);if(!lbItems.length)return;
+ lbFoto=n;lbFocoPrevio=document.activeElement;
  const lb=$('#lightbox');lb.hidden=false;lb.classList.add('abierto');
  document.body.style.overflow='hidden';pintaLightbox();$('#lb-cerrar').focus()}
+function abreLightbox(i,n){const h=D.heroes[i];
+ abreFoto(h.pics.map((p,k)=>({src:p,cap:h.Name+' · Making of 幕後花絮',alt:h.Name+' — Making of 幕後花絮 '+(k+1)})),n)}
+function abreHeroeFoto(i){const h=D.heroes[i];
+ abreFoto([{src:h.Photo,cap:h.Name+(h.Country?' · '+h.Country+' '+h.Countrycn:''),alt:h.Name}])}
+function abreTeamFoto(i){const a=D.authors[i];if(!a||!a.photo)return;
+ abreFoto([{src:a.photo,cap:a.Name+(a.Title?' · '+a.Title+' '+a.titlecn:''),alt:a.Name}])}
 function cierraLightbox(){const lb=$('#lightbox');
  lb.classList.remove('abierto');lb.hidden=true;document.body.style.overflow='';
  if(lbFocoPrevio&&lbFocoPrevio.focus)lbFocoPrevio.focus()}
@@ -210,7 +222,7 @@ addEventListener('keydown',e=>{const lb=$('#lightbox');
 function heroe(i,actualizarHash=true){const h=D.heroes[i];$('#grid-heroes').innerHTML='';
  if(actualizarHash)history.pushState(null,'','#heroes/'+h.id);
  $('#detalle-heroe').innerHTML=`<button class="volver" onclick="pintaHeroes('push')">← Heroes</button>
- <div class="ficha-fondo"><div class="ficha-panel detalle"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}">
+ <div class="ficha-fondo"><div class="ficha-panel detalle"><button type="button" class="zoom" onclick="abreHeroeFoto(${i})" aria-label="Enlarge photo of ${esc(h.Name)} 放大相片"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}"></button>
  ${h.credito_foto?`<p class="sub">📷 ${esc(h.credito_foto)}</p>`:''}
  <h2>${esc(h.Name)}</h2><p class="sub">${esc(h.Country)} ${esc(h.Countrycn)}${h.Topic?' · '+esc(h.Topic):''}${h.anos_hk?' · '+esc(h.anos_hk)+' years in Hong Kong 在港'+esc(h.anos_hk)+'年':''}</p>
  ${h.ocupacion?`<p><strong>${esc(h.ocupacion)}</strong></p>`:''}
@@ -248,11 +260,11 @@ pintaTk();$('#lista-edu').innerHTML=D.edu.map(filaTk).join('');
 
 /* Team */
 $('#grid-team').innerHTML=D.authors.map((a,i)=>`<div class="card" onclick="miembro(${i})">
- ${a.photo?`<img loading="lazy" src="${esc(a.photo)}" alt="${esc(a.Name)}">`:''}
+ ${a.photo?`<div class="foto-wrap"><img loading="lazy" src="${esc(a.photo)}" alt="${esc(a.Name)}"><button type="button" class="ampliar" onclick="event.stopPropagation();abreTeamFoto(${i})" aria-label="Enlarge photo of ${esc(a.Name)} 放大相片">⛶</button></div>`:''}
  <div class="c"><h3>${esc(a.Name)}</h3><p>${esc(a.Title)} ${esc(a.titlecn)}</p></div></div>`).join('');
 function miembro(i){const a=D.authors[i];$('#grid-team').innerHTML='';
  $('#detalle-team').innerHTML=`<button class="volver" onclick="location.reload()">← Team</button>
- <div class="detalle">${a.photo?`<img class="hero" src="${esc(a.photo)}">`:''}
+ <div class="detalle">${a.photo?`<button type="button" class="zoom" onclick="abreTeamFoto(${i})" aria-label="Enlarge photo of ${esc(a.Name)} 放大相片"><img class="hero" src="${esc(a.photo)}" alt="${esc(a.Name)}"></button>`:''}
  <h2>${esc(a.Name)}</h2><p class="sub">${esc(a.Title)} ${esc(a.titlecn)}</p>
  ${par(a.Bio)}${par(a.Biocn)}</div>`;window.scrollTo(0,0)}
 
