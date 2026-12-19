@@ -78,6 +78,25 @@ button.share:hover{background:var(--teal-d)}
 .social a:hover{border-color:var(--teal)}
 .social svg{width:20px;height:20px;fill:currentColor}
 @media(max-width:760px){.ficha-fondo{padding:10px}.ficha-panel{padding:16px}}
+/* Swipe entre héroes */
+#detalle-heroe{touch-action:pan-y}
+.ficha-fondo{will-change:transform,opacity}
+.ficha-fondo.swipe-arrastra{transition:none}
+.ficha-fondo.swipe-vuelve{transition:transform .25s ease,opacity .25s ease}
+.ficha-fondo.swipe-sale{transition:transform .22s ease-in,opacity .22s ease-in}
+@keyframes entra-der{from{transform:translateX(56px);opacity:0}to{transform:none;opacity:1}}
+@keyframes entra-izq{from{transform:translateX(-56px);opacity:0}to{transform:none;opacity:1}}
+.ficha-fondo.entra-der{animation:entra-der .32s ease both}
+.ficha-fondo.entra-izq{animation:entra-izq .32s ease both}
+@media(prefers-reduced-motion:reduce){.ficha-fondo.entra-der,.ficha-fondo.entra-izq{animation:none}
+.ficha-fondo.swipe-vuelve,.ficha-fondo.swipe-sale{transition:none}}
+.heroe-nav{display:flex;justify-content:space-between;gap:10px;margin:14px 0 0}
+.heroe-nav button{flex:1;background:#fff;border:1px solid #cfdcdc;border-radius:12px;padding:10px 12px;color:var(--teal-d);font-size:14px;cursor:pointer;text-align:left}
+.heroe-nav button.sig{text-align:right}
+.heroe-nav button:hover{border-color:var(--teal)}
+.heroe-nav .et{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.swipe-pista{position:sticky;bottom:14px;margin:14px auto 0;width:fit-content;max-width:92%;background:rgba(10,92,100,.92);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pista 1.6s ease-in-out 2}
+@keyframes pista{0%,100%{transform:translateX(0)}30%{transform:translateX(-10px)}65%{transform:translateX(10px)}}
 @media(max-width:760px){#app{flex-direction:column}nav{width:100%;flex:none;height:auto;position:static;padding:14px 0 8px}
 nav h1,nav .zh{margin-left:16px}nav .menu{display:flex;overflow-x:auto;white-space:nowrap}nav a{padding:9px 13px}
 main{padding:18px 14px 40px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.card img{height:140px}#mapa{height:420px}}
@@ -181,7 +200,7 @@ $('#busca-book').oninput=e=>pintaBook(e.target.value);pintaBook();
 
 /* Heroes */
 let tema='';
-function pintaHeroes(actualizarHash){const q=$('#busca-heroes').value.toLowerCase();$('#detalle-heroe').innerHTML='';
+function pintaHeroes(actualizarHash){heroeActual=-1;const q=$('#busca-heroes').value.toLowerCase();$('#detalle-heroe').innerHTML='';
  if(actualizarHash==='push')history.pushState(null,'','#heroes');
  else if(actualizarHash)history.replaceState(null,'','#heroes');
  $('#grid-heroes').innerHTML=D.heroes.map((h,i)=>({h,i}))
@@ -230,10 +249,15 @@ addEventListener('keydown',e=>{const lb=$('#lightbox');
  if(e.key==='Escape')cierraLightbox();
  else if(e.key==='ArrowLeft')mueveLightbox(-1);
  else if(e.key==='ArrowRight')mueveLightbox(1)});
-function heroe(i,actualizarHash=true){const h=D.heroes[i];$('#grid-heroes').innerHTML='';
+let heroeActual=-1;
+function heroe(i,actualizarHash=true,dir=0){const h=D.heroes[i];heroeActual=i;$('#grid-heroes').innerHTML='';
  if(actualizarHash)history.pushState(null,'','#heroes/'+h.id);
+ const ant=D.heroes[(i-1+D.heroes.length)%D.heroes.length],
+       sig=D.heroes[(i+1)%D.heroes.length];
+ let pista='';try{if(!localStorage.getItem('dhk-swipe-visto'))
+  pista='<div class="swipe-pista" id="swipe-pista">← Swipe for the next hero · 左右滑動看下一位 →</div>'}catch(e){}
  $('#detalle-heroe').innerHTML=`<button class="volver" onclick="pintaHeroes('push')">← Heroes</button>
- <div class="ficha-fondo"><div class="ficha-panel detalle"><button type="button" class="zoom" onclick="abreHeroeFoto(${i})" aria-label="Enlarge photo of ${esc(h.Name)} 放大相片"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}"></button>
+ <div class="ficha-fondo${dir>0?' entra-der':dir<0?' entra-izq':''}"><div class="ficha-panel detalle"><button type="button" class="zoom" onclick="abreHeroeFoto(${i})" aria-label="Enlarge photo of ${esc(h.Name)} 放大相片"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}"></button>
  ${h.credito_foto?`<p class="sub">📷 ${esc(h.credito_foto)}</p>`:''}
  <h2>${esc(h.Name)}</h2><p class="sub">${esc(h.Country)} ${esc(h.Countrycn)}${h.Topic?' · '+esc(h.Topic):''}${h.anos_hk?' · '+esc(h.anos_hk)+' years in Hong Kong 在港'+esc(h.anos_hk)+'年':''}</p>
  ${h.ocupacion?`<p><strong>${esc(h.ocupacion)}</strong></p>`:''}
@@ -252,7 +276,64 @@ function heroe(i,actualizarHash=true){const h=D.heroes[i];$('#grid-heroes').inne
  <a href="https://www.instagram.com/dearhongkong" target="_blank" rel="noopener" aria-label="Instagram @dearhongkong"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg>@dearhongkong</a>
  <a href="https://www.facebook.com/dearhongkong" target="_blank" rel="noopener" aria-label="Facebook Dear Hong Kong"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></svg>Dear Hong Kong</a>
  </div>
- </div></div>`;window.scrollTo(0,0)}
+ <div class="heroe-nav">
+ <button type="button" onclick="mueveHeroe(-1)"><span class="et">← Previous 上一位</span>${esc(ant.Name)}</button>
+ <button type="button" class="sig" onclick="mueveHeroe(1)"><span class="et">Next 下一位 →</span>${esc(sig.Name)}</button>
+ </div>
+ </div></div>${pista}`;window.scrollTo(0,0)}
+/* Swipe entre héroes: izquierda = siguiente, derecha = anterior.
+   Umbral 60px y gesto claramente horizontal, para no pelear con el
+   scroll vertical; no actúa con el lightbox abierto y suprime el
+   clic posterior (p. ej. ampliar foto) tras un swipe válido. */
+function mueveHeroe(d){if(heroeActual<0)return;
+ const n=D.heroes.length,i=(heroeActual+d+n)%n;
+ try{localStorage.setItem('dhk-swipe-visto','1')}catch(e){}
+ heroe(i,true,d)}
+(function(){const zona=$('#detalle-heroe');let x0=0,y0=0,t0=0,activo=false,horizontal=false;
+ const ficha=()=>zona.querySelector('.ficha-fondo');
+ zona.addEventListener('touchstart',e=>{
+  if($('#lightbox').classList.contains('abierto')||heroeActual<0||e.touches.length!==1){activo=false;return}
+  const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();activo=true;horizontal=false;
+ },{passive:true});
+ zona.addEventListener('touchmove',e=>{
+  if(!activo||e.touches.length!==1)return;
+  const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+  if(!horizontal){
+   if(Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)){activo=false;return}
+   if(Math.abs(dx)>24&&Math.abs(dx)>Math.abs(dy)*1.6)horizontal=true;else return}
+  e.preventDefault();
+  const f=ficha();if(f){f.classList.remove('entra-der','entra-izq','swipe-vuelve');
+   f.classList.add('swipe-arrastra');
+   f.style.transform=`translateX(${dx*0.55}px)`;
+   f.style.opacity=Math.max(.45,1-Math.abs(dx)/420)}
+ },{passive:false});
+ function fin(e){
+  if(!activo)return;activo=false;
+  const t=(e.changedTouches&&e.changedTouches[0])||{},dx=(t.clientX||x0)-x0,dy=(t.clientY||y0)-y0;
+  const f=ficha(),valido=horizontal&&Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*1.6
+   &&Date.now()-t0<900;
+  horizontal=false;
+  if(!valido){if(f){f.classList.remove('swipe-arrastra');f.classList.add('swipe-vuelve');
+    f.style.transform='';f.style.opacity=''}return}
+  /* Suprimir el clic que sigue al swipe (ampliar foto, enlaces…). */
+  zona.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation()},
+   {capture:true,once:true});
+  const d=dx<0?1:-1;
+  if(f&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   f.classList.remove('swipe-arrastra');f.classList.add('swipe-sale');
+   f.style.transform=`translateX(${d<0?70:-70}px)`;f.style.opacity='0';
+   setTimeout(()=>mueveHeroe(d),200)}
+  else mueveHeroe(d)}
+ zona.addEventListener('touchend',fin,{passive:true});
+ zona.addEventListener('touchcancel',fin,{passive:true})})();
+/* Flechas de teclado en escritorio, solo con una ficha abierta */
+addEventListener('keydown',e=>{
+ if(heroeActual<0||$('#lightbox').classList.contains('abierto'))return;
+ if(!$('#heroes').classList.contains('activa')||!$('#detalle-heroe').innerHTML)return;
+ const tag=(document.activeElement||{}).tagName;
+ if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+ if(e.key==='ArrowRight')mueveHeroe(1);
+ else if(e.key==='ArrowLeft')mueveHeroe(-1)});
 $('#busca-heroes').oninput=()=>pintaHeroes(true);
 document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{tema=b.dataset.tema;
  document.querySelectorAll('[data-tema]').forEach(x=>x.classList.toggle('on',x===b));pintaHeroes(true)});
