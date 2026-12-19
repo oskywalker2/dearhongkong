@@ -44,6 +44,15 @@ button.ampliar{position:absolute;top:8px;right:8px;width:38px;height:38px;border
 button.ampliar:hover{background:rgba(0,0,0,.8)}
 button.ampliar:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .volver{background:none;border:none;color:var(--teal-d);font-size:16px;cursor:pointer;padding:0;margin-bottom:14px}
+/* Línea Heroes / Buscar */
+.heroes-linea{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0 0 14px}
+.heroes-linea h2{margin:0}
+.heroes-volver{color:inherit;text-decoration:none;cursor:pointer}
+.heroes-volver:hover,.heroes-volver:focus-visible{color:var(--teal-d);text-decoration:underline}
+.buscar-enlace{background:none;border:none;color:var(--teal-d);font-size:16px;cursor:pointer;padding:4px 0;white-space:nowrap}
+.buscar-enlace:hover,.buscar-enlace:focus-visible{text-decoration:underline}
+#panel-buscar-heroes{margin:0 0 6px}
+#panel-buscar-heroes[hidden]{display:none}
 blockquote{border-left:4px solid var(--teal);margin:16px 0;padding:4px 16px;font-style:italic}
 .making-of{margin:26px 0 4px;font-size:20px;color:var(--teal-d)}
 .pie{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0 20px}
@@ -127,10 +136,14 @@ main{padding:18px 14px 40px}.grid{grid-template-columns:repeat(auto-fill,minmax(
 <input type="search" id="busca-book" placeholder="Search chapters 搜尋">
 <div class="lista" id="lista-book"></div><div id="detalle-book"></div></section>
 
-<section id="heroes"><h2>Heroes 主角</h2>
+<section id="heroes">
+<div class="heroes-linea"><h2><a class="heroes-volver" href="#heroes" onclick="pintaHeroes('push');alternarBuscar(false);return false">Heroes 主角</a></h2>
+<button type="button" class="buscar-enlace" id="buscar-enlace" aria-expanded="false" aria-controls="panel-buscar-heroes" onclick="alternarBuscar()">Buscar</button></div>
+<div id="panel-buscar-heroes" hidden>
 <p class="sub">81 Hongkongers, one from every culture in the city.</p>
 <input type="search" id="busca-heroes" placeholder="Search name or country 搜尋姓名或國家">
 <div><button class="chip on" data-tema="">All</button><button class="chip" data-tema="Arts">Arts</button><button class="chip" data-tema="Domestic workers">Domestic workers</button><button class="chip" data-tema="Education">Education</button><button class="chip" data-tema="Environment">Environment</button><button class="chip" data-tema="Inclusion">Inclusion</button><button class="chip" data-tema="Racism">Racism</button><button class="chip" data-tema="Refugees">Refugees</button><button class="chip" data-tema="Religion">Religion</button></div>
+</div>
 <div class="grid" id="grid-heroes"></div><div id="detalle-heroe"></div></section>
 
 <section id="toolkit"><h2>Teacher's Toolkit 教師工具包</h2>
@@ -200,6 +213,10 @@ $('#busca-book').oninput=e=>pintaBook(e.target.value);pintaBook();
 
 /* Heroes */
 let tema='';
+function alternarBuscar(abrir){const p=$('#panel-buscar-heroes'),b=$('#buscar-enlace');
+ const mostrar=abrir!==undefined?abrir:p.hidden;
+ p.hidden=!mostrar;b.setAttribute('aria-expanded',mostrar?'true':'false');
+ if(mostrar)$('#busca-heroes').focus()}
 function pintaHeroes(actualizarHash){heroeActual=-1;const q=$('#busca-heroes').value.toLowerCase();$('#detalle-heroe').innerHTML='';
  if(actualizarHash==='push')history.pushState(null,'','#heroes');
  else if(actualizarHash)history.replaceState(null,'','#heroes');
@@ -250,14 +267,14 @@ addEventListener('keydown',e=>{const lb=$('#lightbox');
  else if(e.key==='ArrowLeft')mueveLightbox(-1);
  else if(e.key==='ArrowRight')mueveLightbox(1)});
 let heroeActual=-1;
-function heroe(i,actualizarHash=true,dir=0){const h=D.heroes[i];heroeActual=i;$('#grid-heroes').innerHTML='';
+function heroe(i,actualizarHash=true,dir=0){const h=D.heroes[i];heroeActual=i;$('#grid-heroes').innerHTML='';alternarBuscar(false);
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  if(actualizarHash)history.pushState(null,'','#heroes/'+h.id);
  const ant=D.heroes[(i-1+D.heroes.length)%D.heroes.length],
        sig=D.heroes[(i+1)%D.heroes.length];
  let pista='';try{if(!localStorage.getItem('dhk-swipe-visto'))
   pista='<div class="swipe-pista" id="swipe-pista">← Swipe for the next hero · 左右滑動看下一位 →</div>'}catch(e){}
- $('#detalle-heroe').innerHTML=`<button class="volver" onclick="pintaHeroes('push')">← Heroes</button>
- <div class="ficha-fondo${dir>0?' entra-der':dir<0?' entra-izq':''}"><div class="ficha-panel detalle"><button type="button" class="zoom" onclick="abreHeroeFoto(${i})" aria-label="Enlarge photo of ${esc(h.Name)} 放大相片"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}"></button>
+ $('#detalle-heroe').innerHTML=`<div class="ficha-fondo${dir>0?' entra-der':dir<0?' entra-izq':''}"><div class="ficha-panel detalle"><button type="button" class="zoom" onclick="abreHeroeFoto(${i})" aria-label="Enlarge photo of ${esc(h.Name)} 放大相片"><img class="hero" src="${esc(h.Photo)}" alt="${esc(h.Name)}"></button>
  ${h.credito_foto?`<p class="sub">📷 ${esc(h.credito_foto)}</p>`:''}
  <h2>${esc(h.Name)}</h2><p class="sub">${esc(h.Country)} ${esc(h.Countrycn)}${h.Topic?' · '+esc(h.Topic):''}${h.anos_hk?' · '+esc(h.anos_hk)+' years in Hong Kong 在港'+esc(h.anos_hk)+'年':''}</p>
  ${h.ocupacion?`<p><strong>${esc(h.ocupacion)}</strong></p>`:''}
